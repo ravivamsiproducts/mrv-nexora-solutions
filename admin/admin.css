@@ -39,3 +39,5 @@
 .input-upload-files{grid-column:1/-1;font-size:12px;line-height:1.8;margin-top:4px}
 .input-upload-files a{color:#2867ed;font-weight:700}
 @media(max-width:760px){.client-portal-action{align-items:stretch;flex-direction:column}.client-portal-action button{width:100%}}
+
+.survey-response-card{background:#fff;border:1px solid #e4eaf2;border-radius:14px;padding:20px;margin:12px 0}.survey-response-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start}.survey-response-head h3{margin:0 0 5px}.survey-response-head p,.survey-response-head small{color:#718096;margin:4px 0}.survey-response-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 16px;margin:16px 0}.survey-response-grid p{margin:5px 0;color:#526176}.survey-response-card details{border-top:1px solid #e8edf3;padding-top:13px}.survey-response-card summary{cursor:pointer;font-weight:700;color:#244d82}.survey-response-card details p{line-height:1.6;color:#526176}.survey-response-card ul{padding-left:22px;line-height:1.8}@media(max-width:600px){.survey-response-head{display:block}.survey-response-head .status-tag{display:inline-block;margin-top:10px}}
