@@ -16,7 +16,7 @@ async function verifySession(){
 }
 $("login-form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const b=e.currentTarget.querySelector("button");b.disabled=true;b.textContent="Signing in…";const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});b.disabled=false;b.textContent="Sign in to dashboard";if(error){showLogin("Sign-in failed. Check your email and password.");return;}adminUser=data.user;if(String(data.user.app_metadata?.role||"")!=="admin"){await db.auth.signOut();showLogin("Signed in, but this account is not assigned the admin role.");return;}showDashboard();});
 $("logout-button").addEventListener("click",async()=>{await db.auth.signOut();adminUser=null;showLogin();});
-document.querySelectorAll(".side-link").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".side-link").forEach(x=>x.classList.toggle("active",x===btn));const view=btn.dataset.view;$("enquiries-view").hidden=view!=="enquiries";$("pricing-view").hidden=view!=="pricing";$("settings-view").hidden=view!=="settings";$("features-view").hidden=view!=="features";$("page-title").textContent=view==="settings"?"Contact Settings":view==="pricing"?"Pricing Management":view==="features"?"Package Features":"Project Enquiries";if(view==="pricing")loadPricingPackages();if(view==="features")loadFeaturePackages();}));
+document.querySelectorAll(".side-link").forEach(btn=>btn.addEventListener("click",()=>{document.querySelectorAll(".side-link").forEach(x=>x.classList.toggle("active",x===btn));const view=btn.dataset.view;$("enquiries-view").hidden=view!=="enquiries";$("pricing-view").hidden=view!=="pricing";$("settings-view").hidden=view!=="settings";$("features-view").hidden=view!=="features";$("surveys-view").hidden=view!=="surveys";$("page-title").textContent=view==="settings"?"Contact Settings":view==="pricing"?"Pricing Management":view==="features"?"Package Features":view==="surveys"?"Dietitian Research":"Project Enquiries";if(view==="pricing")loadPricingPackages();if(view==="features")loadFeaturePackages();if(view==="surveys")loadSurveyResponses();}));
 async function loadEnquiries(){
  $("enquiry-list").innerHTML='<p class="empty">Loading enquiries…</p>';
  const {data,error}=await db.from("project_enquiries").select("*").order("created_at",{ascending:false});
@@ -410,4 +410,18 @@ $("pricing-form").addEventListener("submit",async e=>{
 });
 $("pricing-reset").addEventListener("click",resetPricingForm);
 $("pricing-refresh").addEventListener("click",loadPricingPackages);
+
+async function loadSurveyResponses(){
+ const host=$("survey-response-list");host.innerHTML='<p class="empty">Loading survey responses…</p>';
+ const {data:survey,error:surveyError}=await db.from("surveys").select("id").eq("slug","dietitian-survey").maybeSingle();
+ if(surveyError||!survey){host.innerHTML='<p class="empty">Dietitian survey could not be found.</p>';return;}
+ const {data,error}=await db.from("survey_responses").select("*").eq("survey_id",survey.id).order("created_at",{ascending:false});
+ if(error){host.innerHTML='<p class="empty">Could not load responses. Check admin permissions.</p>';return;}
+ const rows=data||[];$("survey-total").textContent=rows.length;$("survey-nav-count").textContent=rows.length;
+ $("survey-pilot").textContent=rows.filter(x=>String(x.answers?.pilot_interest||"").startsWith("Yes")).length;
+ $("survey-consent").textContent=rows.filter(x=>x.consent_to_follow_up).length;
+ if(!rows.length){host.innerHTML='<p class="empty">No dietitian responses yet. Share the survey link to start collecting feedback.</p>';return;}
+ host.innerHTML=rows.map(x=>{const ans=x.answers||{},features=ans.feature_priorities||{};const priorities=Object.entries(features).filter(([k,v])=>v).map(([k,v])=>'<li>'+safe(k)+': <b>'+safe(v)+'</b></li>').join("");return '<article class="survey-response-card"><div class="survey-response-head"><div><h3>'+safe(x.respondent_name||"Unnamed respondent")+'</h3><p>'+safe(x.respondent_email||"No email")+' · '+safe(x.respondent_phone||"No phone")+'</p><small>'+safe(new Date(x.created_at).toLocaleString())+'</small></div><span class="status-tag">'+(x.consent_to_follow_up?"Follow-up permitted":"No follow-up consent")+'</span></div><div class="survey-response-grid"><p><b>Practice:</b> '+safe(ans.practice||"—")+'</p><p><b>Experience:</b> '+safe(ans.experience||"—")+'</p><p><b>Clients/month:</b> '+safe(ans.active_clients||"—")+'</p><p><b>Price range:</b> '+safe(ans.monthly_price_range||"—")+'</p><p><b>Preferred plan:</b> '+safe(ans.preferred_plan||"—")+'</p><p><b>Pilot:</b> '+safe(ans.pilot_interest||"—")+'</p></div><details><summary>View complete answers &amp; feature priorities</summary><h4>Feature priorities</h4><ul>'+ (priorities||"<li>No feature priorities selected</li>")+'</ul><p><b>Challenges:</b> '+safe((ans.challenges||[]).join(", ")||"—")+'</p><p><b>Current tools:</b> '+safe(ans.current_tools||"—")+'</p><p><b>Biggest challenge:</b> '+safe(ans.biggest_challenge||"—")+'</p><p><b>Missing features:</b> '+safe(ans.missing_features||"—")+'</p><p><b>Billing:</b> '+safe(ans.billing_preference||"—")+' · <b>Trial:</b> '+safe(ans.free_trial||"—")+'</p><p><b>Suggestions:</b> '+safe(ans.final_suggestions||"—")+'</p></details></article>';}).join("");
+}
+$("survey-refresh").addEventListener("click",loadSurveyResponses);
 })();
