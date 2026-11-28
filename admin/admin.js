@@ -411,13 +411,24 @@ $("pricing-form").addEventListener("submit",async e=>{
 $("pricing-reset").addEventListener("click",resetPricingForm);
 $("pricing-refresh").addEventListener("click",loadPricingPackages);
 
+function renderSurveyDistribution(targetId,rows,key){
+ const counts=new Map();
+ rows.forEach(row=>{const value=String(row.answers?.[key]||"").trim();if(value)counts.set(value,(counts.get(value)||0)+1);});
+ const total=rows.length,host=$(targetId);
+ if(!total){host.innerHTML='<p class="empty">No responses yet.</p>';return;}
+ if(!counts.size){host.innerHTML='<p class="empty">No answers submitted yet.</p>';return;}
+ host.innerHTML=[...counts.entries()].sort((a,b)=>b[1]-a[1]).map(([label,count])=>{
+  const pct=Math.round(count/total*100);
+  return '<div class="survey-option-row"><div class="survey-option-label"><span>'+safe(label)+'</span><strong>'+count+' <small>('+pct+'%)</small></strong></div><div class="survey-option-track"><span style="width:'+pct+'%"></span></div></div>';
+ }).join("");
+}
 async function loadSurveyResponses(){
  const host=$("survey-response-list");host.innerHTML='<p class="empty">Loading survey responses…</p>';
  const {data:survey,error:surveyError}=await db.from("surveys").select("id").eq("slug","dietitian-survey").maybeSingle();
  if(surveyError||!survey){host.innerHTML='<p class="empty">Dietitian survey could not be found.</p>';return;}
  const {data,error}=await db.from("survey_responses").select("*").eq("survey_id",survey.id).order("created_at",{ascending:false});
  if(error){host.innerHTML='<p class="empty">Could not load responses. Check admin permissions.</p>';return;}
- const rows=data||[];$("survey-total").textContent=rows.length;$("survey-nav-count").textContent=rows.length;
+ const rows=data||[];$("survey-total").textContent=rows.length;$("survey-nav-count").textContent=rows.length;renderSurveyDistribution("survey-price-summary",rows,"monthly_price_range");renderSurveyDistribution("survey-plan-summary",rows,"preferred_plan");
  $("survey-pilot").textContent=rows.filter(x=>String(x.answers?.pilot_interest||"").startsWith("Yes")).length;
  $("survey-consent").textContent=rows.filter(x=>x.consent_to_follow_up).length;
  if(!rows.length){host.innerHTML='<p class="empty">No dietitian responses yet. Share the survey link to start collecting feedback.</p>';return;}
